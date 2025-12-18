@@ -1,0 +1,45 @@
+Crée un **frontend Angular complet** pour un projet "Travel Booking System" basé sur microservices, avec les fonctionnalités suivantes :
+
+1. **Interfaces principales :**
+
+   - **Utilisateur (USER)** :
+     - Page d'inscription : POST http://localhost:8084/auth/register
+     - Page de connexion : POST http://localhost:8084/auth/login, stocker le JWT pour les requêtes suivantes.
+     - Page de recherche et réservation de vols : GET http://localhost:8086/api/flights
+     - Page de recherche et réservation d’hôtels : GET http://localhost:8082/api/hotels
+     - Création de réservation : POST http://localhost:8083/api/bookings avec JWT
+     - Consultation d'une réservation : GET http://localhost:8083/api/bookings/{id} avec JWT
+     - Paiement : POST http://localhost:8085/pay
+
+   - **Administrateur (ADMIN)** :
+     - Tableau de bord pour gérer :
+       - Vols : GET/POST/PUT/DELETE http://localhost:8086/api/flights
+       - Hôtels : GET/POST/PUT/DELETE http://localhost:8082/api/hotels
+       - Réservations et utilisateurs : GET/POST/PUT/DELETE http://localhost:8083/api/bookings
+     - Affichage des statistiques globales et réservations.
+     - Sécurisation par rôle ADMIN via guards Angular.
+
+2. **Fonctionnalités techniques :**
+   - Angular Routing avec guards pour sécuriser routes USER et ADMIN.
+   - Formulaires réactifs pour login, signup, création/modification de vols et hôtels.
+   - Composants modulaires : Navbar, Sidebar, Dashboard, UserProfile, TripCard, BookingList, PaymentForm.
+   - Intégration complète JWT : stocker token et l’envoyer dans Authorization: Bearer {{token}}.
+   - Affichage des listes avec tableaux interactifs, pagination et filtres.
+   - Notifications pour succès / échec des actions.
+   - Loader pendant les appels API et page d’erreur 404.
+   - Responsive design moderne (Bootstrap ou Tailwind).
+
+3. **Integration backend :**
+   - Tous les appels doivent utiliser HttpClient Angular.
+   - Ports et URLs exacts :
+     - User Service : http://localhost:8084
+     - Booking Service : http://localhost:8083
+     - Hotel Service : http://localhost:8082
+     - Flight Service : http://localhost:8086
+     - Payment Service : http://localhost:8085
+   - Toutes les actions sécurisées doivent inclure le JWT dans l’en-tête Authorization.
+
+4. **Objectif final :**
+   - Projet Angular prêt à compiler et exécuter.
+   - Frontend complet pour User et Admin, avec navigation, guards, formulaires et intégration API.
+   - Interface moderne, intuitive et responsive.
