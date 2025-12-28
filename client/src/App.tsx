@@ -22,20 +22,14 @@ import AdminBookings from "@/pages/admin/AdminBookings";
 import { Loader2 } from "lucide-react";
 
 // Guards
-function PrivateRoute({ component: Component, adminOnly = false }: { component: any, adminOnly?: boolean }) {
+function PrivateRoute({ component: Component, adminOnly = false }: { component: any; adminOnly?: boolean }) {
   const { user, isLoading } = useAuth();
 
-  if (isLoading) {
-    return <div className="h-screen w-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
-  }
+  if (isLoading) return <div className="h-screen w-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
 
-  if (!user) {
-    return <Redirect to="/auth/login" />;
-  }
+  if (!user) return <Redirect to="/auth/login" />;
 
-  if (adminOnly && user.role !== "ADMIN") {
-    return <Redirect to="/" />;
-  }
+  if (adminOnly && user.role !== "ADMIN") return <Redirect to="/" />;
 
   return <Component />;
 }
@@ -51,23 +45,13 @@ function Router() {
       <Route path="/hotels" component={HotelSearch} />
 
       {/* User Protected Routes */}
-      <Route path="/bookings">
-        <PrivateRoute component={Bookings} />
-      </Route>
+      <Route path="/bookings"><PrivateRoute component={Bookings} /></Route>
 
       {/* Admin Routes */}
-      <Route path="/admin/dashboard">
-        <PrivateRoute component={AdminDashboard} adminOnly />
-      </Route>
-      <Route path="/admin/flights">
-        <PrivateRoute component={AdminFlights} adminOnly />
-      </Route>
-      <Route path="/admin/hotels">
-        <PrivateRoute component={AdminHotels} adminOnly />
-      </Route>
-      <Route path="/admin/bookings">
-        <PrivateRoute component={AdminBookings} adminOnly />
-      </Route>
+      <Route path="/admin/dashboard"><PrivateRoute component={AdminDashboard} adminOnly /></Route>
+      <Route path="/admin/flights"><PrivateRoute component={AdminFlights} adminOnly /></Route>
+      <Route path="/admin/hotels"><PrivateRoute component={AdminHotels} adminOnly /></Route>
+      <Route path="/admin/bookings"><PrivateRoute component={AdminBookings} adminOnly /></Route>
 
       {/* Fallback */}
       <Route component={NotFound} />

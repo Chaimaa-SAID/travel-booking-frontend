@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { getUserBookings, Booking } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query"; 
+import { getUserBookings } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import Navbar from "@/components/layout/Navbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,17 +9,28 @@ import { Button } from "@/components/ui/button";
 
 export default function Bookings() {
   const { user } = useAuth();
-  
+
   const { data: bookings, isLoading } = useQuery({
-    queryKey: ["user-bookings", user?.id],
-    queryFn: () => getUserBookings(user?.id || ""),
-    enabled: !!user,
-  });
+  queryKey: ["user-bookings", user?.id],
+  queryFn: async () => {
+    try {
+      if (!user?.id) return [];
+      console.log("Fetching bookings for user ID:", user.id); 
+      const result = await getUserBookings(user.id);
+      console.log("Bookings fetched:", result); 
+      return result;
+    } catch (err) {
+      console.error("Error fetching bookings:", err);
+      return [];
+    }
+  },
+  enabled: !!user && !!user.id,
+});
+
 
   return (
     <div className="min-h-screen flex flex-col bg-muted/10">
       <Navbar />
-      
       <div className="container mx-auto px-4 py-8">
         <h1 className="text-3xl font-display font-bold mb-8">My Bookings</h1>
 
@@ -33,12 +44,9 @@ export default function Bookings() {
               <Card key={booking.id}>
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
                   <div className="flex items-center gap-2">
-                    {booking.type === 'FLIGHT' ? <Plane className="h-5 w-5 text-primary" /> : <Building2 className="h-5 w-5 text-secondary" />}
+                    {booking.flightId ? <Plane className="h-5 w-5 text-primary" /> : booking.hotelId ? <Building2 className="h-5 w-5 text-secondary" /> : null}
                     <CardTitle className="text-xl">
-                      {booking.type === 'FLIGHT' 
-                        ? `Flight to ${booking.itemDetails.destination}` 
-                        : `Stay at ${booking.itemDetails.name}`
-                      }
+                      {booking.flightId ? `Flight Booking #${booking.id}` : booking.hotelId ? `Hotel Booking #${booking.id}` : `Booking #${booking.id}`}
                     </CardTitle>
                   </div>
                   <Badge variant={booking.status === 'CONFIRMED' ? 'default' : 'destructive'}>
@@ -51,7 +59,7 @@ export default function Bookings() {
                       <div className="text-sm text-muted-foreground">Booking ID: {booking.id}</div>
                       <div className="flex items-center gap-2 text-sm">
                         <Calendar className="h-4 w-4" />
-                        {new Date(booking.date).toLocaleDateString()}
+                        {booking.bookingDate ? new Date(booking.bookingDate).toLocaleDateString() : ''}
                       </div>
                       <div className="font-bold text-lg mt-2">
                         Total: ${booking.totalPrice}

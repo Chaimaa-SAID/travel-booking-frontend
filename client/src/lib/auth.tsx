@@ -1,121 +1,94 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { User, login as apiLogin, register as apiRegister } from "./api";
-import { useToast } from "@/hooks/use-toast";
-import { useLocation } from "wouter";
+import { createContext, useContext, useState, useEffect } from "react";
+import { login as apiLogin, registerUser } from "./api";
 
+// ================= TOKEN STORAGE =================
+const TOKEN_KEY = "token";
+
+export function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string) {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearToken() {
+  localStorage.removeItem(TOKEN_KEY);
+}
+
+// ================= AUTH CONTEXT =================
 interface AuthContextType {
-  user: User | null;
-  token: string | null;
-  login: (credentials: any) => Promise<void>;
-  register: (data: any) => Promise<void>;
+  user: any;
+  login: (email: string, password: string) => Promise<{ token: string }>; // <-- type correct
+  register: (data: { username: string; email: string; password: string }) => Promise<void>;
   logout: () => void;
-  isAdmin: boolean;
   isLoading: boolean;
 }
 
-const AuthContext = createContext<AuthContextType | null>(null);
+
+const AuthContext = createContext<AuthContextType>(null as any);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const { toast } = useToast();
-  const [_, setLocation] = useLocation();
 
   useEffect(() => {
-    // Check for existing session
-    const storedToken = localStorage.getItem("token");
-    const storedUser = localStorage.getItem("user");
-    
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
+    const token = getToken();
+    if (!token) {
+      setIsLoading(false);
+      return;
     }
-    setIsLoading(false);
+
+    try {
+      const payload = JSON.parse(atob(token.split(".")[1]));
+      setUser({
+        id: payload.uid,
+        email: payload.sub,
+        role: payload.role,
+      });
+    } catch {
+      clearToken();
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
-  const login = async (credentials: any) => {
-    try {
-      const response = await apiLogin(credentials);
-      // Cast the user to the correct type since mock API returns loosely typed objects
-      const userData = response.user as User;
-      
-      setToken(response.token);
-      setUser(userData);
-      localStorage.setItem("token", response.token);
-      localStorage.setItem("user", JSON.stringify(userData));
-      
-      toast({
-        title: "Welcome back!",
-        description: "Successfully logged in.",
-      });
+  const login = async (email: string, password: string) => {
+  const data = await apiLogin({ email, password }); // appelle api.ts
 
-      if (userData.role === "ADMIN") {
-        setLocation("/admin/dashboard");
-      } else {
-        setLocation("/");
-      }
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Login failed",
-        description: error.message || "Invalid credentials",
-      });
-      throw error;
-    }
-  };
+  if (data?.token) {
+    setToken(data.token);
 
-  const register = async (data: any) => {
-    try {
-      await apiRegister(data);
-      toast({
-        title: "Account created",
-        description: "Please log in with your new account.",
-      });
-      setLocation("/auth/login");
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Registration failed",
-        description: error.message || "Could not create account",
-      });
-      throw error;
-    }
+    const payload = JSON.parse(atob(data.token.split(".")[1]));
+    setUser({
+      id: payload.sub,
+      email: payload.email,
+      role: payload.role,
+    });
+
+    return data; // <-- très important !
+  } else {
+    throw new Error("Login failed: no token received");
+  }
+};
+
+
+  const register = async (data: { username: string; email: string; password: string }) => {
+    await registerUser(data);
   };
 
   const logout = () => {
-    setToken(null);
+    clearToken();
     setUser(null);
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setLocation("/auth/login");
-    toast({
-      title: "Logged out",
-      description: "See you next time!",
-    });
   };
 
   return (
-    <AuthContext.Provider 
-      value={{ 
-        user, 
-        token, 
-        login, 
-        register, 
-        logout, 
-        isAdmin: user?.role === "ADMIN",
-        isLoading
-      }}
-    >
+    <AuthContext.Provider value={{ user, login, register, logout, isLoading }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
+  return useContext(AuthContext);
 }
